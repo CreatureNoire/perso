@@ -1,0 +1,553 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f4f1e8">
+  <meta name="application-name" content="À deux">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="À deux">
+  <meta name="description" content="Les comptes de Jason et Aurore : budget mensuel, factures maison, dépenses et prêts.">
+  <title>À deux — Comptes du foyer</title>
+  <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./assets/icon-180.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="preload" href="./assets/bricolage.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./workspace.css">
+  <link rel="stylesheet" href="./start.css">
+  <script defer src="./vendor/gsap.min.js"></script>
+  <script defer src="./motion.js"></script>
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+<noscript>Active JavaScript pour ouvrir les comptes du foyer.</noscript>
+<div id="login-overlay">
+  <div class="welcome">
+    <header class="welcome-bar">
+      <div class="signature" aria-label="À deux"><i class="brand-symbol" aria-hidden="true"></i>à deux<span>.</span></div>
+      <div class="welcome-tools"><span class="welcome-family"><i aria-hidden="true"></i> Comptes du foyer</span><button type="button" class="install-app" data-install hidden>Installer l’app</button></div>
+    </header>
+    <main class="welcome-grid">
+      <div class="welcome-form-area">
+        <div class="welcome-title">
+          <h1>Le budget,<br><em>à deux.</em></h1>
+          <p>Les comptes partagés de Jason et Aurore.</p>
+        </div>
+        <form id="login-box">
+          <div class="signin-field">
+            <label for="login-email">Adresse e-mail</label>
+            <input id="login-email" type="email" placeholder="nom@exemple.fr" inputmode="email" autocomplete="username" autocapitalize="off" spellcheck="false" required>
+          </div>
+          <div class="signin-field">
+            <label for="login-password">Mot de passe</label>
+            <div class="password-control"><input id="login-password" type="password" placeholder="Votre mot de passe" autocomplete="current-password" required>
+              <button type="button" class="password-toggle" data-password-toggle aria-label="Afficher le mot de passe" aria-pressed="false"><i aria-hidden="true"></i></button>
+            </div>
+          </div>
+          <div id="login-error" role="alert"></div>
+          <button type="submit" id="login-btn" class="signin-primary">Se connecter <span class="signin-arrow" aria-hidden="true"></span></button>
+          <div class="signin-divider"><span>ou</span></div>
+          <button type="button" id="local-preview-btn" class="signin-local"><i class="device-icon" aria-hidden="true"></i> Ouvrir en local</button>
+          <p class="local-login-note">Une session enregistrée uniquement sur cet appareil.</p>
+        </form>
+      </div>
+      <figure class="welcome-art">
+        <img src="./assets/cover.webp" width="800" height="1000" alt="" fetchpriority="high">
+        <figcaption><span class="cover-avatars" aria-hidden="true"><i>J</i><i>A</i></span> Jason <span class="amp">&amp;</span> Aurore</figcaption>
+      </figure>
+    </main>
+  </div>
+</div>
+<div class="container" id="app-content">
+  <header class="app-header">
+    <div class="app-brand">
+      <i class="brand-symbol" aria-hidden="true"></i>
+      <div>
+        <h1>à deux<span class="brand-dot">.</span></h1>
+        <p>Jason &amp; Aurore</p>
+      </div>
+    </div>
+    <div class="header-actions"><button type="button" class="quick-open" data-quick-open aria-haspopup="dialog" aria-label="Saisie rapide" title="Saisie rapide"><span aria-hidden="true">＋</span> Saisie rapide</button><button type="button" id="tab-settings-toggle" aria-label="Personnaliser les onglets" title="Personnaliser les onglets" aria-expanded="false" aria-controls="tab-settings-panel"><span aria-hidden="true">⚙</span></button>
+      <span class="local-status">Sur cet appareil</span>
+      <button id="logout-btn">Déconnexion</button>
+    </div>
+  </header>
+<div id="warning" class="config-warning">
+    ⚠️ Configure d'abord ton Firebase dans le code (cherche <code>firebaseConfig</code>).
+  </div>
+
+<p id="session-note" role="status"></p>
+<section id="tab-settings-panel" class="tab-settings-panel" hidden aria-labelledby="tab-settings-title">
+  <div class="tab-settings-heading"><h2 id="tab-settings-title">Personnaliser les onglets</h2><button type="button" id="tab-settings-close" aria-label="Fermer les réglages">×</button></div>
+  <p>Change les noms et utilise les flèches pour choisir leur ordre. Les réglages sont conservés sur cet appareil.</p>
+  <form id="tab-settings-form" novalidate>
+    <div id="tab-settings-list"></div>
+    <p id="tab-settings-status" role="status" aria-live="polite"></p>
+    <div class="tab-settings-actions"><button type="submit" id="tab-settings-save">Enregistrer</button><button type="button" id="tab-settings-cancel">Annuler</button><button type="button" id="tab-settings-reset">Noms et ordre d’origine</button></div>
+  </form>
+<button type="button" class="install-app" data-install hidden>Installer l’app sur cet appareil</button>
+<div id="local-backup" hidden><button type="button" id="local-export">Exporter les données locales</button><span>Une copie contient les factures, les dépenses, le budget et les prêts.</span></div>
+</section>
+
+  <!-- ONGLETS -->
+  <nav class="tabs" aria-label="Rubriques">
+    <button class="tab" data-tab="factures">Factures maison</button>
+    <button class="tab active" data-tab="budget">Budget mensuel</button>
+    <button class="tab" data-tab="prets">Prêts</button>
+    <button class="tab" data-tab="depenses">Dépenses</button>
+
+  </nav>
+
+  <!-- ============== ONGLET FACTURES MAISON (70/30) ============== -->
+    <section class="tab-content active" id="tab-budget" aria-labelledby="budget-heading">
+    <header class="budget-header">
+      <div>
+        <h2 id="budget-heading">Le budget du mois</h2>
+        <p class="budget-intro">Tes revenus et tes lignes de budget, mois par mois.</p>
+      </div>
+      <div class="budget-month-picker">
+        <div class="budget-month-control">
+          <button type="button" id="budget-prev" aria-label="Mois précédent">‹</button>
+          <label class="budget-sr-only" for="budget-month">Mois affiché</label>
+          <input type="month" id="budget-month">
+          <button type="button" id="budget-next" aria-label="Mois suivant">›</button>
+        </div>
+        <button type="button" id="budget-current" class="budget-link-button">Revenir au mois actuel</button>
+      </div>
+    </header>
+
+    <div class="budget-period-line">
+      <h3 id="budget-month-title"></h3>
+      <p id="budget-status" role="status" aria-live="polite"></p>
+    </div>
+    <div id="budget-summary" class="budget-summary" aria-label="Récapitulatif du mois"></div>
+    <div class="quick-tiles" role="group" aria-label="Saisie rapide">
+      <button type="button" data-quick-preset="facture" aria-haspopup="dialog"><i class="quick-tile-icon bill-icon" aria-hidden="true"></i><span>Saisir une facture maison</span><i class="tile-plus" aria-hidden="true"></i></button>
+      <button type="button" data-quick-preset="budget" aria-haspopup="dialog"><i class="quick-tile-icon ledger-icon" aria-hidden="true"></i><span>Saisir une dépense du budget</span><i class="tile-plus" aria-hidden="true"></i></button>
+    </div>
+    <section class="budget-panel budget-transfer-panel" aria-labelledby="budget-transfer-heading">
+      <h3 id="budget-transfer-heading">Qui doit combien à qui ?</h3>
+      <strong id="budget-transfer-balance" role="status"></strong>
+      <p class="budget-help" id="budget-transfer-note"></p>
+    </section>
+    <div class="budget-workspace">
+      <div class="budget-revenue-column">
+        <section class="budget-panel" aria-labelledby="budget-revenue-heading">
+          <div class="budget-section-heading">
+            <div><h3 id="budget-revenue-heading">Autres revenus</h3></div>
+          </div>
+          <div id="budget-income-list" class="budget-lines"></div>
+        </section>
+      </div>
+
+      <section class="budget-panel budget-expense-panel" aria-labelledby="budget-expense-heading">
+        <div class="budget-section-heading">
+          <div><h3 id="budget-expense-heading">Les lignes du mois</h3></div>
+          <button type="button" id="budget-add" class="budget-primary">+ Ajouter une ligne</button>
+        </div>
+        <p class="budget-help">Une charge fixe se répète. Pour une charge variable, indique le montant de chaque mois.</p>
+        <div class="budget-bulk-controls">
+          <label for="budget-bulk-scope">Reprendre les lignes de
+            <select id="budget-bulk-scope"><option value="month">Mois affiché</option><option value="all">Tous les mois</option></select>
+          </label>
+          <button type="button" class="budget-secondary" id="budget-bulk-check" disabled>Activer la reprise mensuelle</button>
+        </div>
+        <form id="budget-bulk-form" class="budget-editor" hidden novalidate>
+          <h4>Reprendre les lignes sélectionnées</h4>
+          <p id="budget-bulk-help" class="budget-help"></p>
+          <div class="budget-editor-grid">
+            <label for="budget-bulk-start">À partir de quel mois ?<input id="budget-bulk-start" type="month" required></label>
+            <label id="budget-bulk-payer-wrap" for="budget-bulk-payer">Qui avance ces dépenses ?<select id="budget-bulk-payer"><option value="">Choisir le payeur</option><option>Jason</option><option>Aurore</option></select></label>
+          </div>
+          <p id="budget-bulk-status" class="budget-editor-status" role="status"></p>
+          <div class="budget-editor-actions">
+            <button type="submit" id="budget-bulk-apply" class="budget-primary">Appliquer</button>
+            <button type="button" id="budget-bulk-cancel" class="budget-secondary">Annuler</button>
+          </div>
+        </form>
+        <div class="budget-quick" aria-label="Exemples à personnaliser">
+          <span>Ajouter rapidement</span>
+          <button type="button" data-budget-quick="internet">Internet</button>
+          <button type="button" data-budget-quick="electricite">Électricité</button>
+          <button type="button" data-budget-quick="loyer">Loyer</button>
+        </div>
+
+        <form id="budget-editor" class="budget-editor" hidden novalidate>
+          <h4 id="budget-editor-title">Ajouter une ligne</h4>
+          <p id="budget-editor-help" class="budget-help"></p>
+          <div class="budget-editor-grid">
+            <label class="budget-editor-wide" for="budget-label">Nom de la ligne<input id="budget-label" type="text" maxlength="80" placeholder="Ex. Bouygues Telecom" autocomplete="off"></label>
+            <label for="budget-kind">Type<select id="budget-kind"><option value="expense">Dépense</option><option value="income">Revenu</option></select></label>
+            <label class="budget-check" for="budget-repeat"><input id="budget-repeat" type="checkbox"><span>Reprendre chaque mois</span></label>
+            <label id="budget-start-wrap" for="budget-start" hidden>À partir de quel mois ?<input id="budget-start" type="month"></label>
+            <label id="budget-payer-wrap" for="budget-payer" hidden>Qui avance cette dépense ?<select id="budget-payer"><option value="">Choisir le payeur</option><option>Jason</option><option>Aurore</option></select></label>
+            <label id="budget-frequency-wrap" class="budget-editor-wide" for="budget-frequency" hidden>Montant des mois suivants<select id="budget-frequency"><option value="fixed">Reprendre le même montant</option><option value="variable">Saisir le montant chaque mois</option></select></label>
+            <label class="budget-editor-wide" for="budget-amount"><span id="budget-amount-label">Montant de ce mois</span><span class="budget-money-field"><input id="budget-amount" type="number" min="0" step="0.01" inputmode="decimal" placeholder="À renseigner"><span aria-hidden="true">€</span></span></label>
+          </div>
+          <label id="budget-scope-wrap" class="budget-check" for="budget-scope"><input id="budget-scope" type="checkbox"><span>À partir de ce mois : modifier aussi les mois suivants</span></label>
+          <p id="budget-editor-status" role="status" aria-live="polite" class="budget-editor-status"></p>
+          <div class="budget-editor-actions">
+            <button type="submit" id="budget-save-line" class="budget-primary">Enregistrer</button>
+            <button type="button" id="budget-cancel-line" class="budget-secondary">Annuler</button>
+            <button type="button" id="budget-delete-line" class="budget-danger" hidden>Supprimer</button>
+          </div>
+        </form>
+
+        <div class="budget-list-title"><h4>Dépenses du mois</h4><span>Montant du mois</span></div>
+        <div id="budget-expense-list" class="budget-lines"></div><div class="list-total" role="status"><span id="budget-lines-total-label">Total des lignes du mois</span><strong id="budget-lines-total">0,00 €</strong></div>
+      </section>
+    </div>
+
+    <details class="budget-panel budget-transactions-panel">
+      <summary><span>Dépenses courantes déjà saisies <span id="budget-actual-count" class="budget-badge">0</span></span><span class="budget-disclosure" aria-hidden="true">+</span></summary>
+      <p class="budget-help">Les dépenses courantes du mois sont reprises automatiquement. Les factures de travaux restent hors de ce budget. Associe-les à une ligne prévue pour éviter de compter deux fois la même dépense.</p>
+      <div id="budget-transactions"></div><div class="list-total" role="status"><span>Total des dépenses courantes</span><strong id="budget-current-total">0,00 €</strong></div>
+    </details>
+
+    <details class="budget-panel budget-loan-recap">
+      <summary><span>Prêts en cours</span><strong id="budget-loan-total">0,00 €</strong><span class="budget-disclosure" aria-hidden="true">+</span></summary>
+      <p class="budget-help">Situation actuelle, tous mois confondus. Ces montants restent séparés des dépenses mensuelles et des travaux. Les prêts en sens inverse entre deux personnes se compensent.</p>
+      <div id="budget-loan-details"></div>
+      <div class="budget-loan-footer"><span id="budget-loan-count" class="budget-help"></span><button type="button" id="budget-open-loans" class="budget-link-button">Ouvrir les prêts</button></div>
+    </details>
+
+  </section>
+
+<div class="tab-content" id="tab-factures"><header class="section-intro"><h2>Factures maison</h2><p>Jason prend en charge 70 % et Aurore 30 %.</p></header>
+
+    <!-- LIBELLÉS RAPIDES (factures) -->
+    <div class="libelles-box">
+      <h3>Enseignes favorites</h3>
+      <div class="libelles-list" id="libelles-list-factures">
+        <span class="empty-libelles">Aucune enseigne. Ajoute "EDF", "Free", "Veolia"…</span>
+      </div>
+      <div class="add-libelle">
+        <input type="text" id="new-libelle-factures" placeholder="Nouvelle enseigne" maxlength="30">
+        <button id="btn-add-libelle-factures">+ Ajouter</button>
+      </div>
+    </div>
+
+    <div class="forms">
+      <div class="card jason">
+        <h2>Jason · 70 %</h2>
+        <input type="text" id="desc-jason" placeholder="Facture pour ?">
+        <input type="number" id="montant-jason" placeholder="Montant €" step="0.01" min="0">
+        <label for="date-fact-jason" class="pourcentage-label">Date de la facture</label><input type="date" id="date-fact-jason">
+        <textarea id="comm-jason" placeholder="Commentaire (optionnel)"></textarea>
+        <label class="remb-label">
+          <input type="checkbox" id="remb-jason"> 💶 Remboursement reçu (avoir, retour magasin…)
+        </label>
+        <button id="btn-jason">+ Ajouter</button>
+      </div>
+      <div class="card aurore">
+        <h2>Aurore · 30 %</h2>
+        <input type="text" id="desc-aurore" placeholder="Facture pour ?">
+        <input type="number" id="montant-aurore" placeholder="Montant €" step="0.01" min="0">
+        <label for="date-fact-aurore" class="pourcentage-label">Date de la facture</label><input type="date" id="date-fact-aurore">
+        <textarea id="comm-aurore" placeholder="Commentaire (optionnel)"></textarea>
+        <label class="remb-label">
+          <input type="checkbox" id="remb-aurore"> 💶 Remboursement reçu (avoir, retour magasin…)
+        </label>
+        <button id="btn-aurore">+ Ajouter</button>
+      </div>
+    </div>
+
+    <div class="bilan">
+      <p class="solde" id="solde-factures">✅ Tout est équilibré</p>
+    </div>
+
+    <div class="house-list-tools" role="group" aria-label="Factures maison">
+        <input type="search" id="invoice-search" placeholder="Rechercher…" aria-label="Rechercher dans les factures maison" aria-controls="tbody-factures" autocomplete="off">
+        <select id="invoice-sort" aria-label="Trier les factures maison" aria-controls="tbody-factures">
+          <option value="default">Date la plus récente</option>
+          <option value="amount-desc">Montant décroissant</option>
+          <option value="amount-asc">Montant croissant</option>
+        </select>
+      </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Date</th><th>Payeur</th><th>Description</th>
+            <th>Montant</th><th>Qui doit à qui</th><th>Payé</th><th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="tbody-factures">
+          <tr><td colspan="7" class="empty">Aucune facture pour l'instant</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <details id="house-panel" class="house-panel">
+      <summary><span>Coût de la maison</span><span class="house-toggle" aria-hidden="true"></span></summary>
+      <div class="house-body">
+        <div class="house-totals">
+          <div class="house-total house-total-current"><span>Coût engagé à ce jour, hors intérêts</span><strong id="house-current">—</strong></div>
+          <div class="house-total"><span>Coût prévisionnel, intérêts inclus</span><strong id="house-projected">—</strong></div>
+        </div>
+        <dl class="house-breakdown">
+          <div><dt>Capital des crédits en cours</dt><dd id="house-principal">—</dd></div>
+          <div><dt>Factures maison à 100 %, avoirs déduits</dt><dd id="house-invoices">—</dd></div>
+          <div><dt>Achats supplémentaires à ce jour</dt><dd id="house-extras">—</dd></div>
+          <div><dt>Capital des crédits prévus</dt><dd id="house-planned-principal">—</dd></div>
+          <div><dt>Factures et achats à venir</dt><dd id="house-future">—</dd></div>
+          <div><dt>Intérêts prévus sur les crédits</dt><dd id="house-interest">—</dd></div>
+        </dl>
+        <details class="house-section" id="house-credits">
+          <summary><span>Crédits</span><span class="house-toggle" aria-hidden="true"></span></summary>
+          <div class="house-section-body">
+            <p class="house-help">Taux fixe, hors assurance et frais.</p>
+            <div class="house-list-tools" role="group" aria-label="Crédits">
+        <input type="search" id="loan-search" placeholder="Rechercher…" aria-label="Rechercher dans les crédits" aria-controls="house-loan-list" autocomplete="off">
+        <select id="loan-sort" aria-label="Trier les crédits" aria-controls="house-loan-list">
+          <option value="default">En cours puis prévus</option>
+          <option value="amount-desc">Capital décroissant</option>
+          <option value="amount-asc">Capital croissant</option>
+        </select>
+      </div>
+            <div id="house-loan-list" class="house-list"></div>
+            <form id="house-loan-form" class="house-form">
+              <label>Nom du crédit<input name="label" type="text" maxlength="120" placeholder="Ex. Prêt immobilier" required></label>
+              <label>Type de crédit<select name="kind"><option value="mortgage">Crédit immobilier</option><option value="other">Autre crédit maison</option></select></label>
+              <label>Capital emprunté (€)<input name="principal" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0,00" required></label>
+              <label>Taux annuel nominal (%)<input name="rate" type="number" min="0" step="0.001" inputmode="decimal" placeholder="Ex. 3,50" required></label>
+              <label>Durée du crédit<input name="duration" type="number" min="1" step="1" inputmode="numeric" placeholder="Ex. 20" required></label>
+              <label>Unité de durée<select name="unit"><option value="years">Années</option><option value="months">Mois</option></select></label>
+              <label>Situation du crédit<select name="stage"><option value="current">En cours</option><option value="planned">Prévu</option></select></label>
+              <div class="house-actions"><button type="submit" class="house-primary" id="house-loan-save">Ajouter le crédit</button><button type="button" class="house-secondary" id="house-loan-cancel" hidden>Annuler</button></div>
+              <p id="house-loan-status" class="house-status" role="status"></p>
+            </form>
+          </div>
+        </details>
+
+        <details class="house-section" id="house-purchases">
+          <summary><span>Achats supplémentaires</span><span class="house-toggle" aria-hidden="true"></span></summary>
+          <div class="house-section-body">
+            <p class="house-help">Achats hors factures maison.</p>
+            <div class="house-list-tools" role="group" aria-label="Achats supplémentaires">
+        <input type="search" id="extra-search" placeholder="Rechercher…" aria-label="Rechercher dans les achats supplémentaires" aria-controls="house-extra-list" autocomplete="off">
+        <select id="extra-sort" aria-label="Trier les achats supplémentaires" aria-controls="house-extra-list">
+          <option value="default">Date la plus récente</option>
+          <option value="amount-desc">Montant décroissant</option>
+          <option value="amount-asc">Montant croissant</option>
+        </select>
+      </div>
+            <div id="house-extra-list" class="house-list"></div>
+            <form id="house-extra-form" class="house-form">
+              <label class="house-wide">Nom de l’achat<input name="label" type="text" maxlength="120" placeholder="Ex. Travaux de toiture" required></label>
+              <label>Montant (€)<input name="amount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0,00" required></label>
+              <label>Date d’achat ou date prévue<input name="date" type="date" required></label>
+              <div class="house-actions"><button type="submit" class="house-primary" id="house-extra-save">Ajouter l’achat</button><button type="button" class="house-secondary" id="house-extra-cancel" hidden>Annuler</button></div>
+              <p id="house-extra-status" class="house-status" role="status"></p>
+            </form>
+          </div>
+        </details>
+      </div>
+    </details>
+  </div>
+
+  <!-- ============== ONGLET PRÊT D'ARGENT ============== -->
+  <section class="tab-content" id="tab-prets" aria-labelledby="loans-heading">
+    <header class="loans-header">
+      <h2 id="loans-heading">Les prêts d’argent</h2>
+      <p>Qui a prêté, à qui, et combien reste à rembourser.</p>
+    </header>
+
+    <details id="loan-person-panel" class="loans-panel loans-person-panel">
+      <summary>+ Ajouter une personne</summary>
+      <form id="loan-person-form" novalidate>
+        <div class="loans-fields">
+          <label for="loan-person-first">Prénom<input id="loan-person-first" type="text" maxlength="40" autocomplete="given-name" placeholder="Prénom" required></label>
+          <label for="loan-person-last">Nom <span class="loans-optional">· facultatif</span><input id="loan-person-last" type="text" maxlength="40" autocomplete="family-name" placeholder="Nom de famille"></label>
+        </div>
+        <div class="loans-form-actions"><button type="submit" id="loan-person-save" class="loans-primary">Enregistrer la personne</button></div>
+        <p id="loan-person-status" class="loan-status" role="status" aria-live="polite"></p>
+      </form>
+      <p class="loans-help loans-person-note">Jason, Aurore, Zack et Jayce restent toujours disponibles.</p>
+      <div id="loan-person-list" class="loans-person-list" aria-label="Personnes disponibles"></div>
+    </details>
+
+    <div class="loans-layout">
+      <form id="loan-form" class="loans-panel" novalidate>
+        <h3 id="loan-form-title">Ajouter un prêt</h3>
+        <p class="loans-help">Choisis la personne qui avance l’argent, puis celle qui le reçoit.</p>
+        <div class="loans-fields">
+          <label for="loan-lender">Qui prête ?
+            <select id="loan-lender" required>
+              <option value="Jason" selected>Jason</option>
+              <option value="Aurore">Aurore</option>
+              <optgroup label="Enfants"><option value="Zack">Zack</option><option value="Jayce">Jayce</option></optgroup>
+            </select>
+          </label>
+          <label for="loan-borrower">Qui reçoit ?
+            <select id="loan-borrower" required>
+              <option value="Jason">Jason</option>
+              <option value="Aurore" selected>Aurore</option>
+              <optgroup label="Enfants"><option value="Zack">Zack</option><option value="Jayce">Jayce</option></optgroup>
+            </select>
+          </label>
+          <label class="loans-wide" for="loan-description">Motif du prêt
+            <input id="loan-description" type="text" maxlength="120" placeholder="Pour quoi est ce prêt ?" required>
+          </label>
+          <label for="loan-amount">Montant prêté
+            <span class="loans-unit-field"><input id="loan-amount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0,00" required><span aria-hidden="true">€</span></span>
+          </label>
+          <label for="loan-percentage">Part à rembourser
+            <span class="loans-unit-field"><input id="loan-percentage" type="number" min="1" max="100" step="0.01" inputmode="decimal" value="100" required><span aria-hidden="true">%</span></span>
+          </label>
+          <label class="loans-wide" for="loan-date">Date du prêt<input id="loan-date" type="date" required></label>
+          <label class="loans-wide" for="loan-comment">Commentaire <span class="loans-optional">· facultatif</span><textarea id="loan-comment" rows="2" maxlength="2000" placeholder="Une précision à garder…"></textarea></label>
+        </div>
+        <p class="loans-help loans-percent-help">100 % signifie que la totalité doit être remboursée. Tu peux choisir une part plus petite.</p>
+        <div id="loan-preview" class="loan-preview" aria-live="polite">Indique un montant pour voir la somme à rembourser.</div>
+        <p id="loan-status" class="loan-status" role="status" aria-live="polite"></p>
+        <div class="loans-form-actions">
+          <button type="submit" id="loan-save" class="loans-primary">Ajouter le prêt</button>
+          <button type="button" id="loan-cancel" class="loans-secondary" hidden>Annuler</button>
+        </div>
+      </form>
+
+      <aside class="loans-overview" aria-labelledby="loans-overview-heading">
+        <section class="loans-panel">
+          <h3 id="loans-overview-heading">Les remboursements en cours</h3>
+          <p class="loans-help">Les prêts en sens inverse entre deux personnes se compensent. Seul le solde restant apparaît ici.</p>
+          <div id="loan-balances" class="loan-balances"></div>
+        </section>
+        <p class="loans-separate-note">Les prêts sont suivis ici, séparément des travaux et des dépenses de la maison.</p>
+      </aside>
+    </div>
+
+    <section class="loans-panel loans-history" aria-labelledby="loans-history-heading">
+      <div class="loans-history-toolbar">
+        <div><h3 id="loans-history-heading">Historique des prêts</h3><p id="loan-count" class="loans-help" aria-live="polite"></p></div>
+        <label for="loan-filter">Afficher pour
+          <select id="loan-filter">
+            <option value="">Tout le monde</option>
+            <option value="Jason">Jason</option>
+            <option value="Aurore">Aurore</option>
+            <optgroup label="Enfants"><option value="Zack">Zack · enfant</option><option value="Jayce">Jayce · enfant</option></optgroup>
+          </select>
+        </label>
+      </div>
+      <div class="loans-table-scroll" role="region" aria-label="Historique des prêts, défilement horizontal si nécessaire" tabindex="0">
+        <table class="loans-table">
+          <thead><tr><th scope="col">Date</th><th scope="col">De → vers</th><th scope="col">Motif</th><th scope="col" class="loans-amount-cell">Montant prêté</th><th scope="col" class="loans-amount-cell">À rembourser</th><th scope="col">Remboursé</th><th scope="col">Actions</th></tr></thead>
+          <tbody id="tbody-prets"></tbody>
+        </table>
+      </div>
+      <footer class="loans-totals">
+        <div><span>Montant initial total</span><strong id="loan-total-lent">—</strong></div>
+        <div><span>Reste après compensation</span><strong id="loan-total-due">—</strong></div>
+      </footer>
+    </section>
+  </section>
+
+
+  <!-- ============== ONGLET DÉPENSES (prorata salaires) ============== -->
+  <div class="tab-content" id="tab-depenses"><header class="section-intro"><h2>Dépenses du foyer</h2><p>Les dépenses partagées au prorata des salaires.</p></header>
+
+    <section class="salaires-box" id="depenses-salary-panel" aria-labelledby="depenses-salary-heading">
+      <h3 id="depenses-salary-heading">Salaires du mois</h3>
+      <div class="salaires-grid">
+        <label for="depenses-salary-month">Mois des salaires<input type="month" id="depenses-salary-month" required></label>
+        <label for="budget-salary-jason">Salaire de Jason<input type="number" min="0" step="0.01" inputmode="decimal" id="budget-salary-jason" placeholder="À renseigner"></label>
+        <label for="budget-salary-aurore">Salaire d’Aurore<input type="number" min="0" step="0.01" inputmode="decimal" id="budget-salary-aurore" placeholder="À renseigner"></label>
+      </div>
+      <div class="expense-salary-actions">
+        <button type="button" id="budget-save-salary">Enregistrer les salaires</button>
+      </div>
+      <p id="depenses-salary-status" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="bilan" id="depenses-recap" aria-labelledby="depenses-recap-title">
+      <h3 id="depenses-recap-title">Récapitulatif des dépenses</h3>
+      <p class="solde" id="solde-depenses" role="status">✅ Tout est équilibré</p>
+      <p id="total-mois"></p>
+      <section id="depenses-open-months" aria-labelledby="depenses-open-months-title" hidden>
+        <h4 id="depenses-open-months-title">Mois restant à régler</h4>
+        <ul id="depenses-open-months-list"></ul>
+      </section>
+      <p id="depenses-budget-note" role="status"></p>
+    </section>
+
+    <!-- LIBELLÉS RAPIDES (dépenses) -->
+    <div class="libelles-box">
+      <h3>Enseignes favorites</h3>
+      <div class="libelles-list" id="libelles-list-depenses">
+        <span class="empty-libelles">Aucune enseigne. Ajoute "Lidl", "SuperU", "Engie"…</span>
+      </div>
+      <div class="add-libelle">
+        <input type="text" id="new-libelle-depenses" placeholder="Nouvelle enseigne" maxlength="30">
+        <button id="btn-add-libelle-depenses">+ Ajouter</button>
+      </div>
+    </div>
+
+    <div class="forms">
+      <div class="card jason">
+        <h2>Jason a payé</h2>
+        <input type="text" id="desc-dep-jason" placeholder="Dépense pour ?">
+        <input type="number" id="montant-dep-jason" placeholder="Montant €" step="0.01" min="0">
+        <input type="date" id="date-dep-jason">
+        <textarea id="comm-dep-jason" placeholder="Commentaire (optionnel)"></textarea>
+        <button id="btn-dep-jason">+ Ajouter</button>
+      </div>
+      <div class="card aurore">
+        <h2>Aurore a payé</h2>
+        <input type="text" id="desc-dep-aurore" placeholder="Dépense pour ?">
+        <input type="number" id="montant-dep-aurore" placeholder="Montant €" step="0.01" min="0">
+        <input type="date" id="date-dep-aurore">
+        <textarea id="comm-dep-aurore" placeholder="Commentaire (optionnel)"></textarea>
+        <button id="btn-dep-aurore">+ Ajouter</button>
+      </div>
+    </div>
+
+    <!-- FILTRE PAR MOIS -->
+    <div class="filtre-box">
+      <h3>📅 Filtrer par mois</h3>
+      <div class="filtre-grid">
+        <input type="month" id="filtre-mois">
+        <button id="btn-mois-tous">Tous les mois</button>
+        <button type="button" id="depenses-paid-check" disabled>Tout marquer payé</button>
+      </div>
+      <p id="depenses-paid-status" role="status" aria-live="polite"></p>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <caption>Détail des dépenses</caption>
+        <thead>
+          <tr>
+            <th>Date</th><th>Payeur</th><th>Description</th>
+            <th>Montant</th><th>Qui doit à qui</th><th>Payé</th><th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="tbody-depenses">
+          <tr><td colspan="7" class="empty">Aucune dépense pour l'instant</td></tr>
+        </tbody>
+      </table>
+    </div><div class="list-total standalone-total" role="status"><span id="depenses-bottom-total-label">Total des lignes affichées</span><strong id="depenses-bottom-total">0,00 €</strong></div>
+  </div>
+
+<dialog id="quick-dialog" aria-labelledby="quick-dialog-title">
+  <header class="quick-dialog-head"><h2 id="quick-dialog-title">Saisie rapide</h2><button type="button" data-quick-close aria-label="Fermer">×</button></header>
+  <form id="quick-entry">
+    <label for="quick-target">Ajouter à</label>
+    <select id="quick-target"><option value="facture">Factures maison</option><option value="budget">Budget du mois</option></select>
+    <div class="quick-pair">
+      <div><label for="quick-amount">Montant (€)</label><input id="quick-amount" type="number" step="0.01" min="0.01" inputmode="decimal" placeholder="0,00" required></div>
+      <div><label for="quick-payer">Payé par</label><select id="quick-payer" required><option value="">Choisir…</option><option>Jason</option><option>Aurore</option></select></div>
+    </div>
+    <label for="quick-date">Date de paiement</label><input id="quick-date" type="date" required>
+    <label for="quick-label">Libellé <small>(facultatif)</small></label>
+    <input id="quick-label" type="text" maxlength="80" placeholder="Ex. Électricité">
+    <p id="quick-status" role="status" aria-live="polite"></p>
+    <button class="quick-submit" type="submit">Enregistrer</button>
+  </form>
+</dialog>
+</div>
+<dialog id="install-dialog" aria-labelledby="install-title">
+  <h2 id="install-title">Ajouter À deux à l’écran d’accueil</h2>
+  <p>Dans Safari, touche <strong>Partager</strong>, puis <strong>Sur l’écran d’accueil</strong> et <strong>Ajouter</strong>.</p>
+  <form method="dialog"><button type="submit">Compris</button></form>
+</dialog>
+</body>
+</html>

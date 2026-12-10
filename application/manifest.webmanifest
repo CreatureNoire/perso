@@ -1,0 +1,21 @@
+{
+  "id": "./",
+  "name": "À deux — Comptes du foyer",
+  "short_name": "À deux",
+  "lang": "fr",
+  "description": "Budget mensuel, factures, prêts et dépenses de Jason et Aurore.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f1e8",
+  "theme_color": "#f4f1e8",
+  "icons": [
+    { "src": "./assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Ajouter une facture", "url": "./?saisie=facture" },
+    { "name": "Ajouter une ligne de budget", "url": "./?saisie=budget" }
+  ]
+}
